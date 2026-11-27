@@ -49,9 +49,11 @@ def no_raciocinio_llm(state: AgentState) -> dict[str, Any]:
     # Se as guardrails iniciais já identificaram Prompt Injection ou pedido Fora de Escopo,
     # encaminha imediatamente para o nó de validação/bloqueio sem acionar ferramentas.
     if not state.get("prompt_seguro", True) or not state.get("escopo_valido", True):
+        _, identificador_modelo = obter_llm_com_identificador()
         motivo = state.get("motivo_bloqueio") or "Solicitação fora do escopo ou bloqueada por segurança."
         return {
             "iteracoes": iteracao_atual,
+            "modelo_utilizado": identificador_modelo,
             "validacao_aprovada": False,
             "messages": [AIMessage(content=motivo)],
         }
@@ -392,6 +394,10 @@ def rotear_apos_raciocinio(
             return "validar_regras"
         return "executar_ferramentas"
 
+    # Se os créditos já foram incluídos e o LLM gerou o resumo final, encerra diretamente
+    if state.get("creditos_incluidos"):
+        return "gerar_resposta_final"
+
     # Se o LLM encerrou sem chamar ferramentas, passa pela validação final antes de responder
     return "validar_regras"
 
@@ -406,14 +412,18 @@ def rotear_apos_ferramenta(
     if state.get("status_busca_empresa") in ("NAO_ENCONTRADA", "AMBIGUA"):
         return "validar_regras"
 
-    # Se `consultar_assinatura` acabou de rodar e o pedido envolve créditos, valida as regras no fluxo!
+    # Se `consultar_assinatura` acabou de rodar e o pedido envolve créditos, valida se há violação imediata
     ferramentas = state.get("ferramentas_acionadas", [])
     if (
         ferramentas
         and ferramentas[-1] == "consultar_assinatura"
         and state.get("acao_solicitada") == "INCLUSAO_CREDITOS"
     ):
-        return "validar_regras"
+        limite = get_settings().max_creditos_por_operacao
+        qtd = state.get("creditos_solicitados", 0)
+        status_ass = (state.get("status_assinatura") or "").upper()
+        if status_ass != "ATIVA" or qtd <= 0 or qtd > limite:
+            return "validar_regras"
 
     return "raciocinio_llm"
 
