@@ -1,0 +1,31 @@
+# Variáveis de ambiente e segredos (NUNCA versionar credenciais reais)
+.env
+.env.*
+!.env.example
+
+# Ambientes virtuais Python
+.venv/
+venv/
+env/
+
+# Cache e bytecodes Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Bancos locais de teste e logs
+*.db
+*.sqlite3
+*.log
+
+# Repositório SaaS Base clonado localmente e arquivos auxiliares
+api-saas/
+*.pdf
+
+# Arquivos de sistema e IDE
+.DS_Store
+.vscode/
+.idea/
