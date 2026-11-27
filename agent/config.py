@@ -52,9 +52,9 @@ class AgentSettings(BaseSettings):
         description="Teto operacional máximo de créditos extras por solicitação",
     )
     agent_recursion_limit: int = Field(
-        default=10,
-        ge=3,
-        le=25,
+        default=15,
+        ge=5,
+        le=30,
         description="Limite máximo de recursão do StateGraph no LangGraph",
     )
     agent_max_iterations: int = Field(
